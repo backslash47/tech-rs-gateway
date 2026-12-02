@@ -13,6 +13,15 @@ The project was developed using **TECH i-1**
 Additional controller models must use the protocol described above; a complete
 model compatibility list is not yet available.
 
+### Observed: TECH i-3+
+
+A TECH i-3+ (firmware 1.5.3) with its original ST-507 module uses the same protocol.
+This gateway's firmware has not been run on one; a gateway derived from its protocol code
+has replaced the ST-507 on that installation since December 2026. The
+[i-3+ notes](controllers/i-3-plus.md) list the differences seen in captures, such as
+controller-originated binary transfers, resumption without `INIT` and a description of
+579 records.
+
 ### Identifying an unlisted controller
 
 Check the controller manual for Internet-module support and its connection port.
