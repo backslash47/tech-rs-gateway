@@ -58,7 +58,8 @@ constexpr size_t OPTION_VALUE = 10;
 } // namespace menu_field
 
 namespace limits {
-constexpr size_t MAX_MENU_ITEMS = 512;
+constexpr size_t MAX_MENU_ITEMS = 768;            ///< Shared across MU, MI, MS and SU.
+constexpr size_t MAX_MISSING_IDS_PER_GROUP = 512; ///< Bound bookkeeping even under low heap.
 constexpr size_t MAX_RECORD_BYTES = 2048;
 constexpr size_t MIN_MENU_HEAP_BYTES = 48000;
 constexpr size_t RECOVERY_HEAP_BYTES = 80000;
