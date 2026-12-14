@@ -71,7 +71,7 @@ void DynamicMenu::mark_missing(unsigned group, int id) {
     auto& v = missing[group];
 
     if (std::find(v.begin(), v.end(), id) == v.end()) {
-        if (v.size() < limits::MAX_MENU_ITEMS) {
+        if (v.size() < limits::MAX_MISSING_IDS_PER_GROUP) {
             v.push_back(id);
         } else {
             missing_untracked[group] = true;

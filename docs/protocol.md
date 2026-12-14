@@ -118,6 +118,13 @@ Text groups are **MU** (user), **MI** (installation), **MS** (service) and
 Ordinary menu records begin with item ID, parent ID, type, visibility and
 description code. SU layouts vary by type.
 
+The gateway stores up to 768 distinct `(group, ID)` pairs across all four
+groups. Records are allocated on demand. New keys also require at least 48,000
+bytes of free heap, so a device may reach its memory limit earlier. At either
+limit the gateway flags overflow and continues to accept updates to stored keys.
+It tracks up to 512 missing IDs per group. If more are dropped, overflow stays
+set until that group is reloaded.
+
 Item IDs, hierarchy, bounds and options come from the connected controller.
 Description codes resolve through the [shared dictionaries](development.md#shared-compressed-dictionaries).
 
