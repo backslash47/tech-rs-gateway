@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "components/tech_rs_gateway"
 TESTS = {
     "wire": ["wire.cpp"],
+    "detector": ["wire.cpp"],
     "menu": [],
     "session": [],
     "api": ["menu_api.cpp"],
@@ -42,6 +43,7 @@ def main():
             "-fno-exceptions",
             "-fsanitize=address,undefined",
             "-fno-omit-frame-pointer",
+            "-I" + str(SOURCE),
             str(ROOT / f"tests/test_{name}.cpp"),
         ]
         command.extend(str(SOURCE / source) for source in sources)

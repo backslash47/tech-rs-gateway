@@ -1,0 +1,48 @@
+# Passive TECH diagnostic. Leave the converter's RS232 OUTPUT physically disconnected.
+substitutions:
+  tech_rx_pin: GPIO16
+
+esphome:
+  name: tech-protocol-detector
+  includes:
+    - ../components/tech_rs_gateway/protocol_constants.h
+    - ../components/tech_rs_gateway/wire.h
+    - ../components/tech_rs_gateway/wire.cpp
+    - detector.h
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 115200
+  level: INFO
+
+uart:
+  id: tech_rx
+  rx_pin: ${tech_rx_pin}
+  baud_rate: 9600
+  rx_buffer_size: 2048
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          static tech_rs_gateway::Detector detector;
+          static uint32_t last = 0;
+          const uint32_t now = millis();
+          uint8_t byte;
+          for (int i = 0; i < 128 && id(tech_rx).available() && id(tech_rx).read_byte(&byte); ++i) {
+            detector.feed(byte, now, [](const char* kind, const auto& packet) {
+              ESP_LOGI("detector", "CRC OK %s (%u bytes)", kind, unsigned(packet.size()));
+              for (size_t pos = 0; pos < packet.size(); pos += 32) {
+                ESP_LOGI("detector", "%s", format_hex_pretty(packet.data() + pos, std::min<size_t>(32, packet.size() - pos)).c_str());
+              }
+            });
+          }
+          if (now - last >= 10000) {
+            last = now;
+            ESP_LOGI("detector", "RX=%u valid=%u ST505_candidates=%u register_like=%u discarded_bytes=%u",
+                     detector.rx, detector.valid, detector.candidates, detector.registers, detector.discarded);
+          }
