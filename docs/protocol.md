@@ -78,6 +78,10 @@ Route `0202 FFFF` refuses an announcement. A TECH i-3+ sent it right after resum
 a session, and its ST-507 announced the transfer again. The gateway does the same
 for its read requests and writes; no data is sent before the ready route.
 
+An announcement that gets neither route within 5 seconds, for example because its
+frame was lost, is also sent again. A controller that never answers still ends the
+session after the 30-second transfer timeout.
+
 ## Initialization and metadata
 
 Following bootstrap, controller requests advance the initialization sequence:

@@ -110,6 +110,7 @@ class InternetSession {
     tech_rs_gateway::FrameStream stream_;
     bool active_ = false, initialized_ = false, receiving_ = false, text_open_ = false;
     uint32_t started_ = 0, last_frame_ = 0, receive_progress_ = 0, last_read_ = 0, write_at_ = 0;
+    uint32_t announced_at_ = 0; ///< When the current read or write was last announced (ms).
     InitStep init_step_ = InitStep::Preamble;
     ReadStep read_step_ = ReadStep::Idle;
     TransferState transfer_ = TransferState::Idle;

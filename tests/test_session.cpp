@@ -84,6 +84,68 @@ int main() {
     assert(refusing_peer.last_data() == Bytes({3, 1}));
     assert(refusing_service.snapshot(refusing_peer.now).online);
 
+    // An announcement that gets no answer, as when its frame is lost, is sent again after a few
+    // seconds instead of ending the session after the whole transfer timeout.
+    ControllerService unanswered_service;
+    ControllerPeer unanswered_peer(unanswered_service);
+    unanswered_peer.initialize();
+    const auto wait_for = [&](const Bytes& announcement, int frames, uint32_t step) {
+        for (int n = 0; n < frames; ++n) {
+            unanswered_peer.now += step;
+            unanswered_peer.idle();
+
+            if (unanswered_peer.last_data() == announcement) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+    assert(wait_for(read_announcement, 60, 500));
+    unanswered_peer.idle();
+    assert(unanswered_peer.last_data() == Bytes({3, 2}));
+    assert(wait_for(read_announcement, 8, 1000));
+    unanswered_peer.ready();
+    assert(unanswered_peer.last_data() == Bytes({3, 1, 3, 0x1e, 0, 1}));
+    unanswered_peer.ack(4);
+    assert(unanswered_peer.last_data() == Bytes({3, 1}));
+
+    unanswered_peer.text("<MU|1.0.0|1|101,0,1,1,759,0,0,30,10,50,30,1035>");
+    assert(unanswered_service.request_write("MU:101", "31", "30", unanswered_peer.now).accepted());
+    unanswered_service.tick(++unanswered_peer.now);
+    unanswered_peer.idle();
+    assert(unanswered_peer.last_data() == write_announcement);
+    unanswered_peer.idle();
+    assert(unanswered_peer.last_data() == Bytes({3, 2}));
+    assert(wait_for(write_announcement, 8, 1000));
+    unanswered_peer.ready();
+    const auto repeated = unanswered_peer.last_data();
+    assert(std::string(repeated.begin() + 2, repeated.end()) == "<X|0.0.1|101,31>");
+    unanswered_peer.ack(16);
+    assert(unanswered_peer.last_data() == Bytes({3, 1}));
+    assert(unanswered_service.snapshot(unanswered_peer.now).online);
+
+    // A controller that never answers still ends the session at the transfer timeout.
+    assert(wait_for(read_announcement, 60, 500));
+    const auto silent_since = unanswered_peer.now;
+    size_t repeats = 0;
+
+    while (unanswered_service.snapshot(unanswered_peer.now).online &&
+           unanswered_peer.now - silent_since < 2 * timing::TRANSFER_TIMEOUT_MS) {
+        const auto sent = unanswered_peer.transmitted.size();
+        unanswered_peer.now += 1000;
+        unanswered_peer.idle();
+
+        if (unanswered_peer.transmitted.size() > sent &&
+            unanswered_peer.last_data() == read_announcement) {
+            ++repeats;
+        }
+    }
+
+    assert(repeats >= 4);
+    assert(!unanswered_service.snapshot(unanswered_peer.now).online);
+    assert(unanswered_peer.now - silent_since < timing::TRANSFER_TIMEOUT_MS + 5000);
+
     std::cout << "PASS: complete initialization, poll gating, reconnect cancellation, stalled "
-                 "receive and refused announcements\n";
+                 "receive, refused and unanswered announcements\n";
 }
