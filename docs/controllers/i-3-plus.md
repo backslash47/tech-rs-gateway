@@ -78,6 +78,7 @@ Every complete frame in the captures had a valid CRC. The decoded transfers are 
    gateway's, kept waiting for `0201 FFFF` until the 30 s transfer timeout ended the
    session, and the controller began its description again; this repeated every one to two
    minutes. The transfer logs in `tests/fixtures/i3/` hold no routes, so they do not show it.
+   This gateway now announces again as well.
 7. **Module disabled in the controller menu.** The controller stops without a
    closing frame and sends nothing at all, not even recovery frames. When the module is enabled again it resumes after about 49 s
    in the middle of the session, without recovery or `INIT`, and starts with a

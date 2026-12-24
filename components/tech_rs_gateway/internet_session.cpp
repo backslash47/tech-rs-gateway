@@ -10,6 +10,12 @@ bool ready(const Bytes& route) {
     return route == Bytes({2, 1, 0xff, 0xff});
 }
 
+// A TECH i-3+ answers an announcement with this route right after it resumed a session. Its
+// ST-507 then announces again; waiting for the ready route would last until the timeout.
+bool refused(const Bytes& route) {
+    return route == Bytes({2, 2, 0xff, 0xff});
+}
+
 bool acknowledged(const Bytes& route, size_t length) {
     return route.size() == 6 && route[0] == 4 && word(&route[1]) == length && route[3] == 3 &&
            route[4] == 0xff && route[5] == 0xff;
@@ -212,6 +218,10 @@ InternetSession::Bytes InternetSession::read_message(const Bytes& route, uint32_
         return announcement(protocol::BINARY_TRANSFER, 4);
     }
 
+    if (read_step_ == ReadStep::AwaitingReady && refused(route)) {
+        return announcement(protocol::BINARY_TRANSFER, 4);
+    }
+
     if (read_step_ == ReadStep::AwaitingReady && ready(route)) {
         read_ready_ = true;
         read_step_ = ReadStep::AwaitingAcknowledgment;
@@ -243,6 +253,11 @@ InternetSession::Bytes InternetSession::write_message(const Bytes& route, uint32
 
     if (transfer_ == TransferState::Pending) {
         transfer_ = TransferState::AwaitingReady;
+        return announcement(protocol::TEXT_TRANSFER, text.size());
+    }
+
+    // The data has not been sent yet, so announcing again cannot write twice.
+    if (transfer_ == TransferState::AwaitingReady && refused(route)) {
         return announcement(protocol::TEXT_TRANSFER, text.size());
     }
 

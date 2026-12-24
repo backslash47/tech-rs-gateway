@@ -45,6 +45,45 @@ int main() {
     peer.idle();
     assert(!service.snapshot(peer.now).online);
     assert(service.reconnect_due(peer.now, 100000));
-    std::cout << "PASS: complete initialization, poll gating, reconnect cancellation and stalled "
-                 "receive\n";
+
+    // Right after it resumed a session, a TECH i-3+ answered an announcement with route
+    // 0202 FFFF. Its ST-507 announced again; a module that waits for the ready route instead
+    // loses the session to the transfer timeout.
+    ControllerService refusing_service;
+    ControllerPeer refusing_peer(refusing_service);
+    refusing_peer.initialize();
+    const Bytes read_announcement{1, 1, 0, 0, 0, 0x50, 0, 4};
+
+    for (int n = 0; n < 60 && refusing_peer.last_data() != read_announcement; ++n) {
+        refusing_peer.now += 500;
+        refusing_peer.idle();
+    }
+
+    assert(refusing_peer.last_data() == read_announcement);
+    refusing_peer.frame({2, 2, 0xff, 0xff}, {3, 2});
+    assert(refusing_peer.last_data() == read_announcement);
+    refusing_peer.ready();
+    assert(refusing_peer.last_data() == Bytes({3, 1, 3, 0x1e, 0, 1}));
+    refusing_peer.ack(4);
+    assert(refusing_peer.last_data() == Bytes({3, 1}));
+
+    // The same holds for a write: the command is sent once, after the ready route.
+    refusing_peer.text("<MU|1.0.0|1|101,0,1,1,759,0,0,30,10,50,30,1035>");
+    assert(refusing_service.request_write("MU:101", "31", "30", refusing_peer.now).accepted());
+    refusing_service.tick(++refusing_peer.now);
+    refusing_peer.idle();
+    const Bytes write_announcement{1, 1, 0, 0, 0, 0x49, 0, 16};
+    assert(refusing_peer.last_data() == write_announcement);
+    refusing_peer.frame({2, 2, 0xff, 0xff}, {3, 2});
+    assert(refusing_peer.last_data() == write_announcement);
+    assert(refusing_service.snapshot(refusing_peer.now).write_state == WriteState::AwaitingReady);
+    refusing_peer.ready();
+    const auto command = refusing_peer.last_data();
+    assert(std::string(command.begin() + 2, command.end()) == "<X|0.0.1|101,31>");
+    refusing_peer.ack(16);
+    assert(refusing_peer.last_data() == Bytes({3, 1}));
+    assert(refusing_service.snapshot(refusing_peer.now).online);
+
+    std::cout << "PASS: complete initialization, poll gating, reconnect cancellation, stalled "
+                 "receive and refused announcements\n";
 }

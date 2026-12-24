@@ -74,6 +74,10 @@ The ready route is `0201 FFFF`. The longer acknowledgment route is
 `04 count_hi count_lo flag FFFF`, padded to field alignment. Count represents
 accumulated data bytes; flag 1 means continuing and flag 3 means complete.
 
+Route `0202 FFFF` refuses an announcement. A TECH i-3+ sent it right after resuming
+a session, and its ST-507 announced the transfer again. The gateway does the same
+for its read requests and writes; no data is sent before the ready route.
+
 ## Initialization and metadata
 
 Following bootstrap, controller requests advance the initialization sequence:
