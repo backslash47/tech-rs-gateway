@@ -57,6 +57,7 @@ without TLS. A VPN provides remote access to that network.
 
 - [Compatibility and available functions](docs/compatibility.md)
 - [TECH i-3+ notes](docs/controllers/i-3-plus.md)
+- [TECH L-8 notes](docs/controllers/l-8.md)
 - [Hardware and wiring](docs/hardware.md)
 - [Installation](docs/installation.md)
 - [MQTT and Home Assistant](docs/mqtt.md)

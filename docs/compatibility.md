@@ -22,6 +22,15 @@ has replaced the ST-507 on that installation since December 2026. The
 controller-originated binary transfers, resumption without `INIT` and a description of
 579 records.
 
+### Observed: TECH L-8
+
+A TECH L-8 zone controller (software 3.0.17) with an ST-507 module uses the same protocol
+and adds a zone text group, `LISTWY`, with record writes of its own. This gateway's firmware
+has not been run on one and does not read that group; a gateway derived from its protocol
+code has replaced the ST-507 on two L-8 controllers since December 2026. The
+[L-8 notes](controllers/l-8.md) describe the records, the commands the eModul app sends and
+a recorded power-up.
+
 ### Identifying an unlisted controller
 
 Check the controller manual for Internet-module support and its connection port.

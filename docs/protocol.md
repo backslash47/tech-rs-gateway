@@ -44,6 +44,10 @@ Module response:
 02 26 FF F4 17 88 01 01 02 18 55 CE
 ```
 
+An ST-507 captured at the power-up of a TECH L-8 returned the request unchanged instead,
+`1788 0000`, and announced a start-up transfer of its own before sending data. The
+[L-8 notes](controllers/l-8.md#power-up) list those frames next to the gateway's answers.
+
 ### Recovery form
 
 The decoder also accepts a compatibility form in which a `0400` route header

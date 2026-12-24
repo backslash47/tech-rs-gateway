@@ -98,7 +98,8 @@ Every complete frame in the captures had a valid CRC. The decoded transfers are 
     3.0 s until it is answered. Its ST-507, which has a supply of its own, connects at once
     whether it was running already or is switched on together with the controller. A module
     never speaks first. (Captures of 2026-12-22 give the timing only; the request itself was
-    read by the derived gateway.)
+    read by the derived gateway.) The frames of a recorded L-8 power-up, and how this
+    gateway's answers differ from the ST-507's, are in the [L-8 notes](l-8.md#power-up).
 11. **Idle level of the module's line.** The ST-507 drives the controller's RX line only during
     a frame, after 1.4 ms at the mark level, and otherwise leaves it at the space level, as with
     no module. A MAX3232 holds it at the mark level all the time, and the controller accepts

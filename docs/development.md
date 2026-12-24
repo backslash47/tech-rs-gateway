@@ -120,6 +120,16 @@ transfers in the format of the [i-3+ transfer logs](../tests/fixtures/i3/README.
 `--frames` also prints every frame. A capture taken on the cable is inverted;
 use `--not-inverted` behind a MAX3232. The output is not anonymized.
 
+```sh
+python tools/anonymize_frames.py frames.txt --replace 0a000005=c000020a > recording.frames
+```
+
+`anonymize_frames.py` turns a `--frames` listing into a frame fixture such as the
+[L-8 captures](../tests/fixtures/README.md#tech-l-8-frame-captures). It keeps frames with a
+valid CRC, drops plain idle frames, replaces each private byte string given with `--replace`
+by a public one of the same length and recomputes the CRC. Check the result for private
+values before committing it.
+
 ## Web assets and translations
 
 ### Application identity
