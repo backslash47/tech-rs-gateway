@@ -79,6 +79,32 @@ the connected controller; unused grey/brown wires may still lead to electrically
 connected socket contacts. Model-specific documentation is linked from
 [compatibility](compatibility.md).
 
+## Converter supply
+
+This was seen on another assembly, not on the reference one: an ESP32-S3 board and a MAX3232
+mini-board on its 3.3 V rail, both fed from the controller's RJ12 supply through a step-down
+converter, running a gateway derived from this project on a TECH i-3+ (2026-12-22).
+
+Such a gateway powers up together with the controller. The controller holds its TX line at
+the space level, about +6.7 V on the cable, for its whole start-up: 13 s on the i-3+ and
+11.8 s on a TECH L-8. After that the i-3+ sent its bootstrap request every 3 s, as a logic
+analyzer on the cable showed, but the MAX3232 passed the first request at best, then only
+fragments, and within three minutes no edge at all reached the ESP32. Restarting the ESP32
+did not help; removing the converter's power did. A gateway that was powered up while the
+controller was already running connected every time.
+
+The cure on that assembly was to feed the converter's VCC from a free GPIO instead of the
+3.3 V rail and to switch it on only once the controller has started: off for 20 s after a
+power-up, and off for 5 s after 40 s without a session. Meanwhile the ESP's TX pin is held
+low and the pull-up on its RX pin is off, so that they do not feed the converter through its
+inputs. Two shared power-ups then connected 6 s and 22 s after the start of the ESP32.
+
+- Disconnect the converter's VCC from the 3.3 V rail first; the pin must drive it alone.
+- The reference board already feeds the converter from a switched output (GPIO4, above), but
+  the reference configuration switches it on at boot and has no such delay.
+- Not tested: other converter boards, an L-8, the reference i-1, and a USB-fed gateway that
+  restarts together with the controller after a mains outage.
+
 ## Reference perfboard layout
 
 ![Component-side assembly sketch](images/reference-assembly.svg)

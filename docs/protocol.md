@@ -44,6 +44,10 @@ Module response:
 02 26 FF F4 17 88 01 01 02 18 55 CE
 ```
 
+An ST-507 captured at the power-up of a TECH L-8 returned the request unchanged instead,
+`1788 0000`, and announced a start-up transfer of its own before sending data. The
+[L-8 notes](controllers/l-8.md#power-up) list those frames next to the gateway's answers.
+
 ### Recovery form
 
 The decoder also accepts a compatibility form in which a `0400` route header
@@ -69,6 +73,14 @@ controller text and text commands.
 The ready route is `0201 FFFF`. The longer acknowledgment route is
 `04 count_hi count_lo flag FFFF`, padded to field alignment. Count represents
 accumulated data bytes; flag 1 means continuing and flag 3 means complete.
+
+Route `0202 FFFF` refuses an announcement. A TECH i-3+ sent it right after resuming
+a session, and its ST-507 announced the transfer again. The gateway does the same
+for its read requests and writes; no data is sent before the ready route.
+
+An announcement that gets neither route within 5 seconds, for example because its
+frame was lost, is also sent again. A controller that never answers still ends the
+session after the 30-second transfer timeout.
 
 ## Initialization and metadata
 
@@ -135,6 +147,10 @@ Description codes resolve through the [shared dictionaries](development.md#share
 | SU 40 / SU 50 | Controller state / module version |
 
 Unsupported records remain available as raw data.
+
+Records seen on the TECH i-3+, including menu types 4, 13 and 15 and overview
+types 6, 11, 24 and 60, are described with their eModul field names in the
+[i-3+ notes](controllers/i-3-plus.md).
 
 ## Writing values
 

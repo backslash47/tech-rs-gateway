@@ -10,6 +10,12 @@ bool ready(const Bytes& route) {
     return route == Bytes({2, 1, 0xff, 0xff});
 }
 
+// A TECH i-3+ answers an announcement with this route right after it resumed a session. Its
+// ST-507 then announces again; waiting for the ready route would last until the timeout.
+bool refused(const Bytes& route) {
+    return route == Bytes({2, 2, 0xff, 0xff});
+}
+
 bool acknowledged(const Bytes& route, size_t length) {
     return route.size() == 6 && route[0] == 4 && word(&route[1]) == length && route[3] == 3 &&
            route[4] == 0xff && route[5] == 0xff;
@@ -206,9 +212,14 @@ InternetSession::Bytes InternetSession::initialization_message() {
 
 InternetSession::Bytes InternetSession::read_message(const Bytes& route, uint32_t now) {
     if (read_step_ == ReadStep::Idle && now - last_read_ >= timing::POLL_INTERVAL_MS) {
-        last_read_ = now;
+        last_read_ = announced_at_ = now;
         read_ready_ = false;
         read_step_ = ReadStep::AwaitingReady;
+        return announcement(protocol::BINARY_TRANSFER, 4);
+    }
+
+    if (read_step_ == ReadStep::AwaitingReady && refused(route)) {
+        announced_at_ = now;
         return announcement(protocol::BINARY_TRANSFER, 4);
     }
 
@@ -229,7 +240,14 @@ InternetSession::Bytes InternetSession::read_message(const Bytes& route, uint32_
         return {3, 1};
     }
 
-    // An unanswered read must not leave future requests waiting forever.
+    // An announcement that got no answer, for example because its frame was lost, is sent again
+    // instead of waited out.
+    if (read_step_ == ReadStep::AwaitingReady && now - announced_at_ > timing::ANNOUNCE_RETRY_MS) {
+        announced_at_ = now;
+        return announcement(protocol::BINARY_TRANSFER, 4);
+    }
+
+    // A read that stays unanswered must not leave future requests waiting forever.
     if (read_step_ != ReadStep::Idle && now - last_read_ > timing::TRANSFER_TIMEOUT_MS) {
         stop();
     }
@@ -243,6 +261,14 @@ InternetSession::Bytes InternetSession::write_message(const Bytes& route, uint32
 
     if (transfer_ == TransferState::Pending) {
         transfer_ = TransferState::AwaitingReady;
+        announced_at_ = now;
+        return announcement(protocol::TEXT_TRANSFER, text.size());
+    }
+
+    // The data has not been sent yet, so announcing again cannot write twice.
+    if (transfer_ == TransferState::AwaitingReady &&
+        (refused(route) || (!ready(route) && now - announced_at_ > timing::ANNOUNCE_RETRY_MS))) {
+        announced_at_ = now;
         return announcement(protocol::TEXT_TRANSFER, text.size());
     }
 
